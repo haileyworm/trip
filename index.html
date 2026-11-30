@@ -333,6 +333,15 @@ dialog:focus,dialog:focus-visible{outline:none}
 /* 每排最多 8 張，左右滑動；超過 8 張才換下一排 */
 .coupon-row{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 16px 10px;margin:0 -16px;scroll-padding:0 16px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 .coupon-row::-webkit-scrollbar{display:none}
+.coupon-row-wrap{position:relative;min-width:0}
+.coupon-grid{grid-template-columns:minmax(0,1fr)}   /* 讓每一排不要撐開頁面，才能在排內左右滑 */
+.coupon-row.dragging{scroll-snap-type:none;cursor:grabbing;user-select:none}
+.coupon-row.dragging *{pointer-events:none}
+.row-nav{position:absolute;top:calc(50% - 26px);z-index:5;width:40px;height:40px;border-radius:50%;border:var(--line) solid var(--ink);background:var(--card);box-shadow:2px 2px 0 var(--ink);font-size:24px;line-height:1;cursor:pointer;display:none;align-items:center;justify-content:center;padding:0 0 3px}
+.row-nav.prev{left:-6px}
+.row-nav.next{right:-6px}
+.row-nav:hover{background:var(--primary)}
+@media (hover:hover) and (pointer:fine){ .row-nav.show{display:flex} }
 .coupon-row > .coupon{flex:0 0 min(42vw,170px);scroll-snap-align:start}
 .coupon{background:var(--card);border:var(--line) solid var(--ink);border-radius:20px;box-shadow:3px 3px 0 var(--ink);overflow:hidden;display:flex;flex-direction:column;position:relative}
 .coupon-img{display:block;position:relative;width:100%;height:0;padding:0 0 75%;border:0;border-bottom:var(--line) solid var(--ink);background:var(--paper);cursor:zoom-in;overflow:hidden}
@@ -1358,6 +1367,38 @@ function renderDays(bounce){
   }
 }
 
+/* 電腦也能左右看：兩側的 ‹ › 按鈕，加上按住滑鼠拖曳 */
+let rowAbort = null;   // 每次重畫折價券時，清掉上一次綁在 window 的事件
+function bindRowScroll(wrap){
+  const sig = {signal: rowAbort.signal};
+  const row = $(".coupon-row", wrap), prev = $(".prev", wrap), next = $(".next", wrap);
+  const update = () => {
+    const max = row.scrollWidth - row.clientWidth;
+    prev.classList.toggle("show", row.scrollLeft > 4);
+    next.classList.toggle("show", row.scrollLeft < max - 4);
+  };
+  const step = () => Math.max(160, row.clientWidth * 0.8);
+  prev.onclick = () => row.scrollBy({left: -step(), behavior: motionOK() ? "smooth" : "auto"});
+  next.onclick = () => row.scrollBy({left: step(), behavior: motionOK() ? "smooth" : "auto"});
+  row.addEventListener("scroll", update, {passive: true});
+  // 滑鼠按住拖曳（手機本來就能用手指滑）
+  let drag = null, dragged = false;
+  row.addEventListener("pointerdown", e => {
+    if(e.pointerType !== "mouse" || e.button !== 0 || e.target.closest(".card-tools")) return;
+    e.preventDefault();   // 避免瀏覽器把圖片當成檔案拖走
+    drag = {x: e.clientX, left: row.scrollLeft}; dragged = false;
+  });
+  addEventListener("pointermove", e => {
+    if(!drag) return;
+    const dx = e.clientX - drag.x;
+    if(Math.abs(dx) > 5){ dragged = true; row.classList.add("dragging"); }
+    if(dragged) row.scrollLeft = drag.left - dx;
+  }, sig);
+  addEventListener("pointerup", () => { if(drag){ drag = null; setTimeout(() => row.classList.remove("dragging"), 0); } }, sig);
+  row.addEventListener("click", e => { if(dragged){ e.stopPropagation(); e.preventDefault(); dragged = false; } }, true);   // 拖曳完不要誤開圖片
+  requestAnimationFrame(update);
+  addEventListener("resize", update, sig);
+}
 function renderCoupons(){
   const el = $("#couponList"), list = data.coupons || [];
   if(!list.length){ el.innerHTML = `<div class="empty">還沒有折價券${canEdit ? "，按「✏️ 編輯」來新增" : ""}</div>`; return; }
@@ -1365,13 +1406,19 @@ function renderCoupons(){
     const img = (c.images || [])[0];
     return `<article class="coupon">
       ${tools("coupon", c.id)}
-      ${img ? `<button type="button" class="coupon-img" data-act="view-img" data-id="${esc(img)}" aria-label="放大「${esc(c.title)}」"><img data-img="${esc(img)}" alt="${esc(c.title)}"></button>` : `<div class="coupon-noimg" aria-hidden="true">🎟️</div>`}
+      ${img ? `<button type="button" class="coupon-img" data-act="view-img" data-id="${esc(img)}" aria-label="放大「${esc(c.title)}」"><img data-img="${esc(img)}" alt="${esc(c.title)}" draggable="false"></button>` : `<div class="coupon-noimg" aria-hidden="true">🎟️</div>`}
       <div class="coupon-body"><h3>${esc(c.title || "折價券")}</h3>${c.subtitle ? `<p>${linkify(c.subtitle)}</p>` : ""}</div>
     </article>`;
   };
   const rows = [];
   for(let i = 0; i < list.length; i += 8) rows.push(list.slice(i, i + 8));
-  el.innerHTML = rows.map((r, ri) => `<div class="coupon-row" aria-label="折價券第 ${ri+1} 排（可左右滑動）">${r.map(card).join("")}</div>`).join("");
+  el.innerHTML = rows.map((r, ri) => `<div class="coupon-row-wrap">
+      <button type="button" class="row-nav prev" aria-label="往左看">‹</button>
+      <div class="coupon-row" aria-label="折價券第 ${ri+1} 排（可左右滑動）">${r.map(card).join("")}</div>
+      <button type="button" class="row-nav next" aria-label="往右看">›</button>
+    </div>`).join("");
+  rowAbort?.abort(); rowAbort = new AbortController();
+  $$(".coupon-row-wrap", el).forEach(bindRowScroll);
   hydrateImgs(el);
 }
 function renderStays(){
@@ -2202,7 +2249,7 @@ if("onscrollend" in window) addEventListener("scrollend", () => setTimeout(snapT
 else addEventListener("scroll", () => { clearTimeout(snapTimer); snapTimer = setTimeout(snapTitle, 160); }, {passive:true});
 
 /* ---------- 版本：每次更新網頁都會改這裡，看「分享與設定」就知道瀏覽器拿到的是不是新版 ---------- */
-const APP_VERSION = "第 44 版（2026/11/26）";
+const APP_VERSION = "第 45 版（2026/11/30）";
 $("#appVersion").textContent = APP_VERSION;
 
 /* ---------- 開始 ---------- */
