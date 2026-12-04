@@ -212,7 +212,7 @@ body.editing .edit-only.block{display:flex!important}
 .tl-span{flex:1;width:8px;margin:-2px 0;background:var(--yellow);border-left:2px solid var(--ink);border-right:2px solid var(--ink);position:relative;z-index:0}
 .tl-dot.end{width:15px;height:15px}
 .tl-dot{width:18px;height:18px;flex:none;border:var(--line) solid var(--ink);border-radius:50%;background:var(--yellow);position:relative;z-index:1}
-.tl-card{background:var(--card);border:var(--line) solid var(--ink);border-radius:20px;padding:10px 14px 12px;box-shadow:3px 3px 0 var(--ink);min-width:0}
+.tl-card{position:relative;background:var(--card);border:var(--line) solid var(--ink);border-radius:20px;padding:10px 14px 12px;box-shadow:3px 3px 0 var(--ink);min-width:0}
 .tl-card h4{font-size:17px;margin:4px 0 2px;word-break:break-word}
 .tl-note{margin:2px 0 0;font-size:14px;color:var(--muted);white-space:pre-wrap;word-break:break-word}
 .tl-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -295,6 +295,19 @@ dialog:focus,dialog:focus-visible{outline:none}
 @media (max-width:520px){ .big-map{height:72dvh} }
 @keyframes flashCard{0%,60%{background:var(--primary)}100%{background:var(--card)}}
 .tl-card.flash{animation:flashCard 1.4s ease-out}
+.card-move{position:absolute;top:8px;right:8px;z-index:2;background:var(--card)}
+body.editing .tl-card .tl-row{padding-right:76px;min-height:24px}
+/* 分頭行動的小卡片比較窄：「移動」改放在下面，跟編輯、刪除一起 */
+.tl-card .card-move-inline,body.editing .tl-card .card-move-inline{display:none!important}
+body.editing .par-cell .tl-card .card-move-inline{display:inline-flex!important}
+body.editing .par-cell .tl-card .card-move{display:none!important}
+body.editing .par-cell .tl-card .tl-row{padding-right:0}
+.move-list{display:grid;gap:8px}
+.move-day{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:var(--line) solid var(--ink);border-radius:16px;background:var(--card);padding:8px 12px;cursor:pointer;box-shadow:2px 2px 0 var(--ink);font:inherit;color:inherit}
+.move-day:hover{background:var(--primary)}
+.move-day:disabled{opacity:.45;cursor:default;box-shadow:none;background:var(--paper)}
+.move-day .md-date{flex:none;min-width:86px;font-size:14px}
+.move-day .md-title{flex:1;min-width:0;font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .note-link{color:var(--primary-deep);text-decoration:underline;text-underline-offset:2px;word-break:break-all}
 .map-link{display:inline-flex;align-items:flex-start;gap:4px;font-size:13px;text-decoration:none;border:2px solid var(--ink);border-radius:14px;padding:1px 10px;line-height:1.7;background:var(--paper);max-width:100%;word-break:break-word}
 .map-link:hover{background:var(--water)}
@@ -1266,6 +1279,7 @@ function renderDays(bounce){
     const dur = durText(it.time, it.endTime);
     const imgs = (it.images || []).length ? `<div class="tl-imgs">${it.images.map((id,n) => `<button type="button" data-act="view-img" data-id="${esc(id)}" aria-label="放大第 ${n+1} 張圖片"><img data-img="${esc(id)}" alt="截圖 ${n+1}"></button>`).join("")}</div>` : "";
     return `<div class="tl-card" data-item="${esc(it.id)}">
+        ${data.days.length > 1 ? `<button type="button" class="btn sm edit-only card-move" data-act="move-item" data-id="${esc(it.id)}" aria-label="把「${esc(it.title)}」移到別天">📅<span class="mv-t"> 移動</span></button>` : ""}
         <div class="tl-row">${showTime && it.time ? `<span class="tag time">🕘 ${esc(it.time)}${it.endTime ? "–" + esc(it.endTime) : ""}</span>` : ""}${tr.label && it.transport ? `<span class="tag ${tr.color}">${tr.icon} ${esc(tr.label)}</span>` : ""}${dur ? `<span class="tag dur">⏱ ${dur}</span>` : ""}</div>
         <h4>${esc(it.title || "（未命名）")}</h4>
         ${it.note ? `<p class="tl-note">${linkify(it.note)}</p>` : ""}
@@ -1273,6 +1287,7 @@ function renderDays(bounce){
         <div class="tl-actions">
           ${places.map(pl => `<a class="map-link" href="${esc(placeHref(pl))}" target="_blank" rel="noopener">📍 ${esc(pl.name || "Google 地圖")}</a>`).join("")}
           <button class="btn sm edit-only" data-act="edit-item" data-id="${it.id}">✏️ 編輯</button>
+          ${data.days.length > 1 ? `<button class="btn sm edit-only card-move-inline" data-act="move-item" data-id="${esc(it.id)}">📅 移動</button>` : ""}
           <button class="btn sm edit-only" data-act="del-item" data-id="${it.id}">🗑️ 刪除</button>
         </div>
       </div>`;
@@ -2058,6 +2073,30 @@ const ACTIONS = {
     showDlg(lb);
     bindZoom(lb, $("img", lb));
   },
+  "move-item"(id){
+    const from = findDay(); const it = from?.items.find(x => x.id === id); if(!it) return;
+    sortDays();
+    dlg.innerHTML = `<div class="dlg-head"><h3 tabindex="-1">📅 移到哪一天？</h3><button class="btn icon-btn" data-close aria-label="關閉">✕</button></div>
+      <div class="dlg-body">
+        <p class="muted" style="margin:0">「${esc(it.title || "（未命名）")}」會移到選的那一天，時間、地點、備註和截圖都不變。</p>
+        <div class="move-list">${data.days.map((d,i) => `<button type="button" class="move-day" data-to="${esc(d.id)}" ${d.id === from.id ? "disabled" : ""}>
+          <span class="md-date">Day ${i+1}・${esc(fmtDate(d.date))} ${esc(fmtWeek(d.date))}</span><span class="md-title">${d.id === from.id ? "（目前在這天）" : esc(d.title || "")}</span></button>`).join("")}</div>
+      </div>`;
+    $$("[data-close]", dlg).forEach(b => b.onclick = () => dlg.close());
+    $$(".move-day", dlg).forEach(b => b.onclick = () => {
+      const to = data.days.find(d => d.id === b.dataset.to); if(!to) return;
+      const i = from.items.indexOf(it); if(i < 0) return;
+      from.items.splice(i, 1); to.items.push(it); sortItems(to);
+      dlg.close(); save(); renderDays(false);
+      const toNo = data.days.indexOf(to) + 1;
+      toast(`已移到 Day ${toNo}（${fmtDate(to.date)}）`, () => {
+        const j = to.items.indexOf(it); if(j >= 0) to.items.splice(j, 1);
+        from.items.splice(Math.min(i, from.items.length), 0, it); sortItems(from);
+        save(); renderDays(false);
+      });
+    });
+    showDlg(dlg);
+  },
   "del-item"(id){ removeWithUndo(findDay().items, id, it => it.title); },
   "add-stay"(){ openForm({title:"新增住宿", fields:STAY_FIELDS, values:{checkin:data.start,checkout:data.end}, onSave:v => data.stays.push({id:uid(),...v})}); },
   "edit-stay"(id){ const s = data.stays.find(x=>x.id===id); openForm({title:"編輯住宿", fields:STAY_FIELDS, values:s, onSave:v => Object.assign(s,v)}); },
@@ -2249,7 +2288,7 @@ if("onscrollend" in window) addEventListener("scrollend", () => setTimeout(snapT
 else addEventListener("scroll", () => { clearTimeout(snapTimer); snapTimer = setTimeout(snapTitle, 160); }, {passive:true});
 
 /* ---------- 版本：每次更新網頁都會改這裡，看「分享與設定」就知道瀏覽器拿到的是不是新版 ---------- */
-const APP_VERSION = "第 45 版（2026/11/30）";
+const APP_VERSION = "第 46 版（2026/12/04）";
 $("#appVersion").textContent = APP_VERSION;
 
 /* ---------- 開始 ---------- */
