@@ -134,6 +134,7 @@ body.editing .edit-only.block{display:flex!important}
 .hero-card{background:var(--card);border:var(--line) solid var(--ink);border-radius:32px;box-shadow:var(--pop);overflow:hidden}
 .hero-art{background:var(--paper);border-bottom:var(--line) solid var(--ink);line-height:0}
 .hero-art svg{width:100%;height:auto;display:block}
+
 .hero-body{padding:18px 18px 20px;text-align:center}
 .hero-dest{display:inline-block;background:var(--bamboo);border:2px solid var(--ink);border-radius:999px;padding:2px 12px;font-size:14px}
 .hero h1{font-size:clamp(28px,8vw,40px);margin:10px 0 4px}
@@ -837,6 +838,95 @@ city: () => `<svg viewBox="0 0 360 220" role="img" aria-label="摩天輪、高�
   </g>
 </svg>`
 };
+/* 行程頁封面用的橫幅插圖（360×126，比例跟封面一樣，不用裁切） */
+const COVER_ART = {
+japan: () => `<svg viewBox="0 0 360 126" role="img" aria-label="富士山、鳥居與新幹線的插圖">
+  ${sun(328,28,10)}
+  ${cloud(12,14,.7,"a-drift")}
+  ${cloud(236,10,.55,"a-drift2")}
+  ${bird(96,26,"a-float")}${bird(114,36,"a-float d2s")}
+  <path d="M112 102 L170 34 Q182 22 194 34 L252 102 Z" fill="#A8D3E6" ${S}/>
+  <path d="M155 52 L170 34 Q182 22 194 34 L209 52 Q201 59 194 51 Q187 60 180 51 Q173 60 166 51 Q159 59 155 52 Z" fill="#fff" ${S}/>
+  <path d="M0 98 Q60 86 130 96 T270 92 Q320 88 360 94 V126 H0 Z" fill="#B9DAA5" ${S}/>
+  <g transform="translate(1.6 -26.2) scale(.7)">
+    <rect x="49" y="128" width="9" height="58" rx="2" fill="#F2A497" ${S}/>
+    <rect x="86" y="128" width="9" height="58" rx="2" fill="#F2A497" ${S}/>
+    <rect x="42" y="139" width="60" height="8" rx="2" fill="#F2A497" ${S}/>
+    <path d="M32 118 Q72 128 112 118 L110 130 Q72 137 34 130 Z" fill="#F2A497" ${S}/>
+  </g>
+  <g transform="translate(306 72) scale(.75)"><path d="M0 34 V14" ${S}/><circle cx="-8" cy="8" r="11" fill="#F2A497" ${S}/><circle cx="8" cy="6" r="11" fill="#F2A497" ${S}/><circle cx="0" cy="-4" r="11" fill="#F2A497" ${S}/></g>
+  <circle class="a-fall" cx="306" cy="66" r="2.5" fill="#F2A497" ${S} stroke-width="1.5"/>
+  <circle class="a-fall d2s" cx="322" cy="62" r="2.5" fill="#F2A497" ${S} stroke-width="1.5"/>
+  <circle class="a-fall d4s" cx="292" cy="70" r="2.5" fill="#F2A497" ${S} stroke-width="1.5"/>
+  <line x1="0" y1="118" x2="360" y2="118" ${S}/>
+  <g class="a-ride"><g transform="translate(14 -46) scale(.8)">
+    <path d="M128 182 H240 Q284 182 300 205 H128 Z" fill="#fff" ${S}/>
+    <line x1="130" y1="198" x2="296" y2="198" stroke="#C9BDE8" stroke-width="5"/>
+    <path d="M250 186 Q270 187 280 196 H250 Z" fill="#A8D3E6" ${S} stroke-width="2.5"/>
+    ${[140,165,190,215].map(x=>`<rect x="${x}" y="187" width="16" height="7" rx="3" fill="#A8D3E6" ${S} stroke-width="2.5"/>`).join("")}
+  </g></g>
+</svg>`,
+island: () => `<svg viewBox="0 0 360 126" role="img" aria-label="椰子樹、帆船與海浪的插圖">
+  ${sun(40,32,12)}
+  ${cloud(150,10,.6,"a-drift")}
+  ${cloud(196,22,.45,"a-drift2")}
+  ${bird(100,30,"a-float")}${bird(118,20,"a-float d2s")}
+  <g class="a-float d1s"><g transform="translate(46.4 -10.8) scale(.7)">
+    <path d="M118 150 H178 L170 164 H126 Z" fill="#F2A497" ${S}/>
+    <path d="M146 150 V96" ${S}/>
+    <path d="M149 100 L176 144 H149 Z" fill="#fff" ${S}/>
+    <path d="M143 106 L124 144 H143 Z" fill="#C9BDE8" ${S}/>
+  </g></g>
+  <svg x="0" y="94" width="360" height="32" viewBox="0 0 360 32" overflow="hidden">
+    <g class="a-wave"><path d="M-40 8 ${Array.from({length:12}).map(()=>"q10 -8 20 0 t20 0").join(" ")} V32 H-40 Z" fill="#A8D3E6" ${S}/></g>
+  </svg>
+  <path d="M206 126 Q246 100 360 96 V126 Z" fill="#F6D27A" ${S}/>
+  <g transform="translate(90 -9.8) scale(.7)">
+    <path d="M300 174 Q296 130 280 92" fill="none" stroke="#3E3A39" stroke-width="12" stroke-linecap="round"/>
+    <path d="M300 174 Q296 130 280 92" fill="none" stroke="#F2A497" stroke-width="6" stroke-linecap="round"/>
+    <g class="a-sway" style="transform-origin:280px 92px">
+      <path d="M280 92 Q250 70 222 90 Q252 82 280 92 Z" fill="#B9DAA5" ${S}/>
+      <path d="M280 92 Q300 62 334 72 Q302 76 280 92 Z" fill="#B9DAA5" ${S}/>
+      <path d="M280 92 Q262 62 236 58 Q266 70 280 92 Z" fill="#B9DAA5" ${S}/>
+      <path d="M280 92 Q312 92 330 116 Q300 100 280 92 Z" fill="#B9DAA5" ${S}/>
+      <circle cx="276" cy="98" r="6" fill="#F6D27A" ${S}/><circle cx="287" cy="99" r="6" fill="#F6D27A" ${S}/>
+    </g>
+  </g>
+  <path d="M244 116 l5 -5 l5 5 l-5 5 Z" fill="#F2A497" ${S} stroke-width="2"/>
+</svg>`,
+city: () => `<svg viewBox="0 0 360 126" role="img" aria-label="摩天輪、高塔與巴士的城市插圖">
+  ${sun(330,26,10)}
+  ${cloud(132,10,.55,"a-drift")}
+  ${cloud(196,28,.45,"a-drift2")}
+  <g transform="translate(60 60) scale(.55)">
+    <path d="M0 0 L-24 70 M0 0 L24 70" ${S}/>
+    <g class="a-spin-slow">
+      <circle r="52" fill="none" ${S}/>
+      ${[0,45,90,135].map(a=>`<line x1="-52" y1="0" x2="52" y2="0" ${S} stroke-width="2" transform="rotate(${a})"/>`).join("")}
+      ${[0,60,120,180,240,300].map((a,i)=>`<circle cx="${(52*Math.cos(a*Math.PI/180)).toFixed(1)}" cy="${(52*Math.sin(a*Math.PI/180)).toFixed(1)}" r="8" fill="${["#C9BDE8","#F6D27A","#A8D3E6"][i%3]}" ${S}/>`).join("")}
+    </g>
+    <circle r="6" fill="#fff" ${S}/>
+  </g>
+  <g transform="translate(140 -13.6) scale(.6)">
+    <path d="M232 186 L248 52 L264 186 Z" fill="#F2A497" ${S}/>
+    <path d="M240 120 H256 M236 152 H260 M244 86 H252" ${S}/>
+    <line x1="248" y1="52" x2="248" y2="34" ${S}/><circle class="a-blink" cx="248" cy="32" r="3" fill="#F6D27A" ${S} stroke-width="2"/>
+    <rect x="150" y="110" width="44" height="76" rx="6" fill="#A8D3E6" ${S}/>
+    <rect x="196" y="134" width="30" height="52" rx="6" fill="#B9DAA5" ${S}/>
+    <rect x="272" y="124" width="40" height="62" rx="6" fill="#C9BDE8" ${S}/>
+    <rect x="314" y="146" width="36" height="40" rx="6" fill="#A8D3E6" ${S}/>
+    ${[[160,122],[176,122],[160,142],[176,142],[160,162],[176,162],[282,136],[296,136],[282,156],[296,156]].map(([x,y])=>`<rect x="${x}" y="${y}" width="8" height="10" rx="2" fill="#fff" ${S} stroke-width="2"/>`).join("")}
+  </g>
+  <path d="M0 98 H360 V126 H0 Z" fill="#B9DAA5" ${S}/>
+  <line x1="0" y1="114" x2="360" y2="114" stroke="#fff" stroke-width="3" stroke-dasharray="14 12"/>
+  <g class="a-ride"><g transform="translate(-5 -23.5) scale(.7)">
+    <rect x="150" y="168" width="78" height="30" rx="9" fill="#F6D27A" ${S}/>
+    ${[158,178,198].map(x=>`<rect x="${x}" y="174" width="14" height="10" rx="3" fill="#fff" ${S} stroke-width="2"/>`).join("")}
+    <rect x="216" y="174" width="8" height="18" rx="2" fill="#A8D3E6" ${S} stroke-width="2"/>
+    <circle cx="168" cy="199" r="6" fill="#fff" ${S}/><circle cx="210" cy="199" r="6" fill="#fff" ${S}/>
+  </g></g>
+</svg>`
+};
 const planeMini = `<svg viewBox="0 0 90 40" aria-hidden="true"><path d="M4 32 Q45 2 86 32" fill="none" stroke="#3E3A39" stroke-width="2.5" stroke-dasharray="5 6" stroke-linecap="round"/><g class="a-float"><g transform="translate(45 12)"><path d="M-14 2 L14 -3 Q19 -3 18 1 L-12 7 Z M-2 0 L-8 -9 L-3 -9 L6 -1 M-2 5 L-6 13 L-1 13 L5 4 M-12 1 L-16 -5 L-12 -5 L-8 0" fill="#fff" stroke="#3E3A39" stroke-width="2.2" stroke-linejoin="round"/></g></g></svg>`;
 
 
@@ -1197,7 +1287,7 @@ function renderHome(){
 }
 
 function renderHero(){
-  $("#heroArt").innerHTML = (ART[data.theme] || ART.japan)();
+  $("#heroArt").innerHTML = (COVER_ART[data.theme] || COVER_ART.japan)();
   $("#heroDest").textContent = "📍 " + (data.dest || "目的地");
   $("#heroTitle").textContent = data.title || "我的旅行";
   $("#heroSub").textContent = data.subtitle || "";
@@ -2297,7 +2387,7 @@ if("onscrollend" in window) addEventListener("scrollend", () => setTimeout(snapT
 else addEventListener("scroll", () => { clearTimeout(snapTimer); snapTimer = setTimeout(snapTitle, 160); }, {passive:true});
 
 /* ---------- 版本：每次更新網頁都會改這裡，看「分享與設定」就知道瀏覽器拿到的是不是新版 ---------- */
-const APP_VERSION = "第 46 版（2026/12/04）";
+const APP_VERSION = "第 47 版（2026/12/08）";
 $("#appVersion").textContent = APP_VERSION;
 
 /* ---------- 開始 ---------- */
