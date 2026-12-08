@@ -345,6 +345,8 @@ body.editing .par-cell .tl-card .tl-row{padding-right:0}
 .check input:checked::after{transform:rotate(-45deg) scale(1)}
 .check input:checked + span{text-decoration:line-through;text-decoration-thickness:2px;color:var(--muted)}
 .check span{word-break:break-word}
+.check input:disabled,.check input:disabled ~ *,.check label:has(input:disabled){cursor:default}
+.share-note{margin:8px 0 0;font-size:13px}
 .group-title{display:inline-block;margin:12px 0 2px;font-size:14px;border:2px solid var(--ink);border-radius:999px;padding:0 10px;background:var(--water)}
 .group-title:first-of-type{margin-top:0}
 .add-row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
@@ -479,7 +481,6 @@ html.no-motion{scroll-behavior:auto}
     <a href="#plan">🗓️ 行程</a>
     <a href="#stay">🏨 住宿</a>
     <a href="#todo">✅ 待辦</a>
-    <a href="#prep">📋 出發前</a>
     <a href="#bag">🧳 行李</a>
     <a href="#coupon">🎟️ 優惠</a>
   </nav>
@@ -564,14 +565,6 @@ html.no-motion{scroll-behavior:auto}
       <span class="chip-ico" style="background:var(--bamboo)">✅</span><h2>待辦清單</h2>
     </div>
     <div class="card" id="list-todos"></div>
-  </section>
-
-  <!-- 出發前 -->
-  <section id="prep">
-    <div class="sec-title">
-      <span class="chip-ico" style="background:var(--water)">📋</span><h2>出發前清單</h2>
-    </div>
-    <div class="card" id="list-predepart"></div>
   </section>
 
   <!-- 行李 -->
@@ -673,9 +666,7 @@ html.no-motion{scroll-behavior:auto}
  "todos": [
   {"id":"t1","text":"線上買晴空塔門票"},
   {"id":"t2","text":"預約 SHIBUYA SKY 夕陽時段"},
-  {"id":"t3","text":"查三島天空步道營業時間"}
- ],
- "predepart": [
+  {"id":"t3","text":"查三島天空步道營業時間"},
   {"id":"p1","text":"確認護照效期（6 個月以上）"},
   {"id":"p2","text":"填寫 Visit Japan Web"},
   {"id":"p3","text":"買網卡或開漫遊"},
@@ -951,12 +942,13 @@ function todayStr(){ return addDays(null, 0); }
 function blankTrip(){
   const t = addDays(null, 30);
   return {v:2,title:"我的旅行",subtitle:"寫一句旅行的小目標",dest:"目的地",theme:"japan",start:t,end:addDays(t,2),
-    flights:[],days:[0,1,2].map(i=>({id:uid(),date:addDays(t,i),title:"",items:[]})),stays:[],todos:[],predepart:[],luggage:[],coupons:[]};
+    flights:[],days:[0,1,2].map(i=>({id:uid(),date:addDays(t,i),title:"",items:[]})),stays:[],todos:[],luggage:[],coupons:[]};
 }
 function normalize(d){
   const b = blankTrip();
   for(const k of Object.keys(b)) if(d[k] === undefined) d[k] = b[k];
-  ["todos","predepart","luggage"].forEach(k => d[k].forEach(it => { delete it.done; }));
+  delete d.predepart;   // 出發前清單已併進待辦清單
+  d.luggage.forEach(it => { delete it.done; });   // 行李是各自打勾；待辦的 done 是大家共用，要保留
   delete d.lockEdit; delete d.updatedAt; delete d.id;
   return d;
 }
@@ -1245,7 +1237,7 @@ function render(){
     document.title = `${data.title} ✈ 旅遊手帳`;
     $("#brandName").textContent = data.title || "旅遊手帳";
     renderHero(); renderFlights(); renderDays(); renderStays();
-    renderList("todos"); renderList("predepart"); renderList("luggage"); renderCoupons();
+    renderList("todos"); renderList("luggage"); renderCoupons();
   } else {
     document.title = "我的旅遊手帳";
     $("#brandName").textContent = "我的旅遊手帳";
@@ -1559,16 +1551,15 @@ function renderStays(){
 }
 
 const LIST_CONF = {
-  todos:{empty:"還沒有待辦事項", ph:"例如：預約餐廳"},
-  predepart:{empty:"還沒有出發前要做的事", ph:"例如：線上報到"},
+  todos:{empty:"還沒有待辦事項", ph:"例如：預約餐廳", shared:true},   // 打勾存在行程裡，所有人看到的都一樣
   luggage:{empty:"還沒有行李項目", ph:"例如：充電線", grouped:true}
 };
-function isDone(item){ return !!checks[item.id]; }
+function isDone(item, key){ return LIST_CONF[key]?.shared ? !!item.done : !!checks[item.id]; }
 function renderList(key){
   const el = $("#list-" + key), list = data[key], conf = LIST_CONF[key];
-  const done = list.filter(isDone).length;
+  const done = list.filter(it => isDone(it, key)).length;
   const pct = list.length ? Math.round(done / list.length * 100) : 0;
-  const row = it => `<li class="check"><label><input type="checkbox" data-list="${key}" data-id="${it.id}" ${isDone(it)?"checked":""}><span>${esc(it.text)}</span></label><button class="btn icon-btn edit-only" data-act="edit-check" data-list="${key}" data-id="${it.id}" aria-label="修改「${esc(it.text)}」">✏️</button><button class="btn icon-btn edit-only" data-act="del-check" data-list="${key}" data-id="${it.id}" aria-label="刪除">✕</button></li>`;
+  const row = it => `<li class="check"><label><input type="checkbox" data-list="${key}" data-id="${it.id}" ${isDone(it, key)?"checked":""} ${conf.shared && !editing ? "disabled" : ""}><span>${esc(it.text)}</span></label><button class="btn icon-btn edit-only" data-act="edit-check" data-list="${key}" data-id="${it.id}" aria-label="修改「${esc(it.text)}」">✏️</button><button class="btn icon-btn edit-only" data-act="del-check" data-list="${key}" data-id="${it.id}" aria-label="刪除">✕</button></li>`;
   let body;
   if(!list.length) body = `<p class="muted" style="margin:0">${conf.empty}</p>`;
   else if(conf.grouped){
@@ -1580,6 +1571,7 @@ function renderList(key){
   el.innerHTML = `
     <div class="tl-row" style="justify-content:space-between"><span class="muted">完成 ${done} / ${list.length}</span><span class="muted">${pct}%</span></div>
     <div class="progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><span style="width:${pct}%"></span></div>
+    ${conf.shared ? `<p class="muted edit-only block share-note">🔄 這裡打勾會同步給所有人</p>` : ""}
     ${body}
     <form class="add-row edit-only block" data-add="${key}">
       <input name="text" placeholder="${conf.ph}" aria-label="新增項目" required>
@@ -2258,7 +2250,7 @@ const ACTIONS = {
     const fresh = arr => arr.map(x => ({...clone(x), id:uid()}));
     const blank = blankTrip();
     ["title","subtitle","dest"].forEach(k => { if(!data[k] || data[k] === blank[k]){ data[k] = s[k]; filled.push({title:"旅程名稱",subtitle:"副標題",dest:"目的地"}[k]); } });
-    const LABEL = {flights:"航班", stays:"住宿", todos:"待辦清單", predepart:"出發前清單", luggage:"行李清單"};
+    const LABEL = {flights:"航班", stays:"住宿", todos:"待辦清單", luggage:"行李清單"};
     Object.keys(LABEL).forEach(k => { if(!data[k].length){ data[k] = fresh(s[k]); filled.push(LABEL[k]); } });
     let dayFilled = 0;
     if(!data.days.length){
@@ -2296,8 +2288,14 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("change", e => {
   const cb = e.target.closest('input[type="checkbox"][data-list]'); if(!cb) return;
-  checks[cb.dataset.id] = cb.checked;
-  saveChecks(); renderList(cb.dataset.list);
+  const key = cb.dataset.list;
+  if(LIST_CONF[key]?.shared){
+    const it = data[key].find(x => x.id === cb.dataset.id);
+    if(!it || !editing){ cb.checked = !cb.checked; return; }
+    if(cb.checked) it.done = true; else delete it.done;
+    save();
+  } else { checks[cb.dataset.id] = cb.checked; saveChecks(); }
+  renderList(key);
 });
 document.addEventListener("submit", e => {
   const form = e.target.closest("form[data-add]"); if(!form) return;
@@ -2387,7 +2385,7 @@ if("onscrollend" in window) addEventListener("scrollend", () => setTimeout(snapT
 else addEventListener("scroll", () => { clearTimeout(snapTimer); snapTimer = setTimeout(snapTitle, 160); }, {passive:true});
 
 /* ---------- 版本：每次更新網頁都會改這裡，看「分享與設定」就知道瀏覽器拿到的是不是新版 ---------- */
-const APP_VERSION = "第 47 版（2026/12/08）";
+const APP_VERSION = "第 48 版（2026/12/08）";
 $("#appVersion").textContent = APP_VERSION;
 
 /* ---------- 開始 ---------- */
