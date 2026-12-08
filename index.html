@@ -7,6 +7,15 @@
 <meta name="description" content="我們的旅遊行程手帳：航班、每日行程、住宿與清單都在這裡。">
 <meta name="theme-color" content="#FFFCF6">
 
+<!-- ===== 加到主畫面（PWA）===== -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="旅遊手帳">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+
 <!-- ===== LINE / Facebook 連結預覽（Open Graph） =====
      放到網路上後，把 og:url 與 og:image 換成「完整網址」（https:// 開頭），
      LINE 才抓得到預覽圖。圖片建議 1200×630，可用一起附上的 og-image.png。 -->
@@ -2299,6 +2308,13 @@ mq.addEventListener?.("change", () => setMotion(document.documentElement.classLi
 route();
 if(CLOUD) initCloud();
 })();
+</script>
+
+<script>
+/* PWA：註冊 Service Worker（讓網站可以安裝到主畫面、離線也打得開） */
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(console.error));
+}
 </script>
 
 </body>
